@@ -1,0 +1,13 @@
+name,category,size_or_variant,cost_price,selling_price,quantity,low_stock_level,barcode
+Roll-on Fresh,Roll-on,50ml,1.20,3.00,40,8,
+Roll-on Sport,Roll-on,50ml,1.20,3.00,25,8,
+Roll-on Lavender,Roll-on,50ml,1.30,3.50,3,8,
+Foam Bath Vanilla,Foam bath,500ml,2.50,6.00,18,5,
+Foam Bath Rose,Foam bath,500ml,2.50,6.00,12,5,
+Foam Bath Citrus,Foam bath,1L,4.00,9.00,2,4,
+Perfume Oud,Perfume,100ml,9.00,20.00,10,3,
+Perfume Blossom,Perfume,50ml,5.50,12.00,15,3,
+Perfume Ocean,Perfume,100ml,8.00,18.00,0,3,
+Ladies Dress,Clothes,Medium,6.00,15.00,8,2,
+Men's Shirt,Clothes,Large,4.50,12.00,14,3,
+Gift Pack,Other,,7.00,16.00,6,2,
