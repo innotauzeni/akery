@@ -52,6 +52,9 @@ class HttpAccountingApi implements AccountingApi {
     'expenses': '/api/sync/expenses',
     'customers': '/api/sync/customers',
     'products': '/api/sync/products',
+    'suppliers': '/api/sync/suppliers',
+    'supplier_bills': '/api/sync/supplier-bills',
+    'supplier_payments': '/api/sync/supplier-payments',
   };
 
   @override

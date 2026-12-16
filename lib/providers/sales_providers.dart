@@ -88,7 +88,8 @@ final receiptProvider =
     FutureProvider.autoDispose.family<ReceiptData, int>((ref, saleId) async {
   ref.watch(inventoryVersionProvider); // reload after payments
   final sales = ref.read(saleRepoProvider);
-  final sale = (await sales.getById(saleId))!;
+  final sale = await sales.getById(saleId);
+  if (sale == null) throw 'This sale was cancelled.';
   final items = await sales.itemsFor(saleId);
   final products = ref.read(productRepoProvider);
   final lines = <ReceiptLine>[];

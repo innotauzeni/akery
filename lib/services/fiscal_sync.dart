@@ -67,6 +67,7 @@ class FiscalMapper {
         'code': code,
         'name': name,
         'category': p.category,
+        'unit': p.unit,
         if ((p.barcode ?? '').trim().isNotEmpty) 'barcode': p.barcode!.trim(),
         if (Product.isValidHsCode(hs)) 'hsCode': hs,
         'sellingPrice': p.sellingPrice / 100,

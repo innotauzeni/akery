@@ -5,6 +5,7 @@ import '../../core/spacing.dart';
 import '../../core/theme.dart';
 import '../../models/app_user.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/auth_service.dart';
 import '../../widgets/inputs.dart';
 
 final _usersProvider = FutureProvider.autoDispose<List<AppUser>>(
@@ -52,7 +53,8 @@ class StaffScreen extends ConsumerWidget {
                           color: u.isOwner ? Brand.gold : Brand.deepPurple),
                     ),
                     title: Text(u.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${u.email}\n${u.isOwner ? 'Owner' : 'Staff'}'
+                    subtitle: Text('${u.username == null ? '' : '@${u.username}  '}${u.email}\n'
+                        '${u.isOwner ? 'Owner' : 'Staff'}'
                         '${u.active ? '' : ' • Disabled'}'),
                     isThreeLine: true,
                     trailing: u.isOwner || u.id == me?.id
@@ -87,6 +89,7 @@ class StaffScreen extends ConsumerWidget {
 
   Future<void> _addStaff(BuildContext context, WidgetRef ref) async {
     final name = TextEditingController();
+    final username = TextEditingController();
     final email = TextEditingController();
     final pass = TextEditingController();
     final form = GlobalKey<FormState>();
@@ -106,9 +109,17 @@ class StaffScreen extends ConsumerWidget {
               ),
               SizedBox(height: ctx.gapMd),
               TextFormField(
+                controller: username,
+                autocorrect: false,
+                decoration: const InputDecoration(
+                    labelText: 'Username (short, optional)', hintText: 'e.g. grace'),
+                validator: (v) => AuthService.usernameError(v, required: false),
+              ),
+              SizedBox(height: ctx.gapMd),
+              TextFormField(
                 controller: email,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(labelText: 'Email (used to log in)'),
+                decoration: const InputDecoration(labelText: 'Email'),
                 validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v?.trim() ?? '')
                     ? null
                     : 'Enter a valid email',
@@ -137,7 +148,8 @@ class StaffScreen extends ConsumerWidget {
       try {
         await ref
             .read(authServiceProvider)
-            .addStaff(name: name.text, email: email.text, password: pass.text);
+            .addStaff(
+                name: name.text, email: email.text, password: pass.text, username: username.text);
         ref.invalidate(_usersProvider);
       } on StateError catch (e) {
         if (context.mounted) {
@@ -145,7 +157,7 @@ class StaffScreen extends ConsumerWidget {
         }
       }
     }
-    disposeAfterRoute([name, email, pass]);
+    disposeAfterRoute([name, username, email, pass]);
   }
 
   Future<void> _resetPassword(BuildContext context, WidgetRef ref, AppUser u) async {

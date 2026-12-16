@@ -1,3 +1,3 @@
-name,category,size_or_variant,cost_price,selling_price,quantity,low_stock_level,barcode,hs_code,tax_percent
-Roll-on,Roll-on,50ml,1.50,3.00,20,5,,33072000,15
-Perfume,Perfume,100ml,8.00,15.00,12,3,,33030010,15
+name,category,size_or_variant,cost_price,selling_price,quantity,low_stock_level,barcode,hs_code,tax_percent,unit,pack_name,pack_size,pack_cost
+Roll-on,Roll-on,50ml,1.50,3.00,20,5,,33072000,15,each,,,
+Perfume,Perfume,100ml,,15.00,12,3,,33030010,15,bottle,case,12,96.00

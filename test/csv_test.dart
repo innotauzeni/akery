@@ -215,6 +215,7 @@ void main() {
               await db.execute('CREATE TABLE sales(id INTEGER PRIMARY KEY, total_amount INTEGER)');
               // later migrations (v5) also run when upgrading, so their tables must exist
               await db.execute('CREATE TABLE products(id INTEGER PRIMARY KEY, name TEXT)');
+              await db.execute('CREATE TABLE users(id INTEGER PRIMARY KEY, name TEXT)');
               await db.insert('sales', {'id': 1, 'total_amount': 500});
             }));
     await old.close();

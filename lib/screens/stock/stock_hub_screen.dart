@@ -7,6 +7,9 @@ import '../../core/theme.dart';
 import '../../providers/inventory_providers.dart';
 import '../../widgets/common.dart';
 import '../products/products_screen.dart';
+import 'pricing_calculator_screen.dart';
+import '../suppliers/suppliers_screen.dart';
+import 'restock_screen.dart';
 import 'stock_entry_screen.dart';
 import 'stock_take_screen.dart';
 
@@ -79,6 +82,27 @@ class StockHubScreen extends ConsumerWidget {
               title: 'Stock take',
               subtitle: 'Count the shelf and fix differences',
               onTap: () => _open(context, const StockTakeScreen()),
+            ),
+            SizedBox(height: context.gapSm),
+            ActionCard(
+              icon: Icons.local_shipping_outlined,
+              title: 'Suppliers & what I owe',
+              subtitle: 'Who you buy from, purchases on credit and payments',
+              onTap: () => _open(context, const SuppliersScreen()),
+            ),
+            SizedBox(height: context.gapSm),
+            ActionCard(
+              icon: Icons.insights_outlined,
+              title: 'Smart restock',
+              subtitle: 'What to buy and how many, from your own sales',
+              onTap: () => _open(context, const RestockScreen()),
+            ),
+            SizedBox(height: context.gapSm),
+            ActionCard(
+              icon: Icons.calculate_outlined,
+              title: 'Profit & price calculator',
+              subtitle: 'Bought 24 for 18.50? See your profit and what to charge',
+              onTap: () => _open(context, const PricingCalculatorScreen()),
             ),
             SizedBox(height: context.gapSm),
             ActionCard(

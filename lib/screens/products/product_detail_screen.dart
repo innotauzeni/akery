@@ -10,6 +10,7 @@ import '../../models/product.dart';
 import '../../models/stock_movement.dart';
 import '../../providers/inventory_providers.dart';
 import '../../widgets/common.dart';
+import '../../widgets/product_thumb.dart';
 import 'product_form_screen.dart';
 import 'stock_dialogs.dart';
 
@@ -110,27 +111,36 @@ class _Header extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              ProductThumb(productId: p.id, size: 72, label: p.name),
+              SizedBox(width: context.gapMd),
               Expanded(
-                child: Text(p.name,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w800)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(p.name,
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800)),
+                  Text([
+                    p.category,
+                    if (p.sizeOrVariant != null && p.sizeOrVariant!.isNotEmpty) p.sizeOrVariant!,
+                  ].join(' • ')),
+                  SizedBox(height: context.gapXs),
+                  StockBadge(p),
+                ]),
               ),
-              StockBadge(p),
             ]),
-            Text([
-              p.category,
-              if (p.sizeOrVariant != null && p.sizeOrVariant!.isNotEmpty) p.sizeOrVariant!,
-            ].join(' • ')),
             SizedBox(height: context.gapMd),
             AdaptiveGrid(minTileWidth: 120, children: [
-              _kv(context, 'In stock', '${p.quantityInStock}'),
-              _kv(context, 'Cost', Money.format(p.costPrice)),
-              _kv(context, 'Selling', Money.format(p.sellingPrice)),
+              _kv(context, 'In stock', p.hasPack ? p.stockAsPacks() : '${p.quantityInStock} ${p.unitLabel(p.quantityInStock)}'),
+              if (p.hasPack) _kv(context, 'Items in total', '${p.quantityInStock}'),
+              _kv(context, 'Cost (each)', Money.format(p.costPrice)),
+              if (p.hasPack && p.packCost != null)
+                _kv(context, 'Cost per ${p.packLabel}', Money.format(p.packCost!)),
+              _kv(context, 'Selling (each)', Money.format(p.sellingPrice)),
               _kv(context, 'Profit each', Money.format(margin),
                   color: margin >= 0 ? Brand.ok : Brand.danger),
+              if (p.hasPack) _kv(context, 'Pack', p.packDescription),
               _kv(context, 'Stock value (cost)', Money.format(p.quantityInStock * p.costPrice)),
               _kv(context, 'Warn at', '${p.lowStockLevel}'),
             ]),

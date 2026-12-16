@@ -230,6 +230,137 @@ class SaleRepository {
     });
   }
 
+  /// Changes a saved sale: quantities, prices, items, customer or due date, all in one
+  /// transaction. Stock is adjusted by the difference only. Money already paid stays on the
+  /// sale; if the new total is lower than what was paid, the newest payments are reduced and
+  /// the amount to give back to the customer is returned.
+  Future<int> updateSale(
+    int saleId, {
+    required List<SaleItem> items,
+    int? customerId,
+    DateTime? dueDate,
+    bool allowOversell = false,
+  }) async {
+    if (items.isEmpty) throw ArgumentError('A sale needs at least one item. Cancel the sale instead.');
+    if (items.any((i) => i.quantity <= 0 || i.unitPrice < 0)) {
+      throw ArgumentError('Check the quantities and prices');
+    }
+    final db = await _helper.database;
+    return db.transaction((txn) async {
+      final saleRows = await txn.query(T.sales, where: 'id = ?', whereArgs: [saleId]);
+      if (saleRows.isEmpty) throw ArgumentError('This sale no longer exists');
+      final old = Sale.fromMap(saleRows.first);
+      if (old.isOpening) throw ArgumentError('An opening balance has no items to edit');
+      final oldItems =
+          (await txn.query(T.saleItems, where: 'sale_id = ?', whereArgs: [saleId])).map(SaleItem.fromMap).toList();
+
+      final oldQty = <int, int>{};
+      final oldCost = <int, int>{};
+      for (final it in oldItems) {
+        oldQty[it.productId] = (oldQty[it.productId] ?? 0) + it.quantity;
+        oldCost[it.productId] = it.unitCost;
+      }
+      final newQty = <int, int>{};
+      for (final it in items) {
+        newQty[it.productId] = (newQty[it.productId] ?? 0) + it.quantity;
+      }
+
+      // items keep the cost they had when first sold, so past profit does not move
+      final lines = <SaleItem>[];
+      for (final it in items) {
+        var cost = oldCost[it.productId];
+        if (cost == null) {
+          final row = await txn.query(T.products, columns: ['cost_price'], where: 'id = ?', whereArgs: [it.productId]);
+          if (row.isEmpty) throw ArgumentError('Product ${it.productId} not found');
+          cost = row.first['cost_price'] as int;
+        }
+        lines.add(SaleItem(
+            saleId: saleId, productId: it.productId, quantity: it.quantity, unitPrice: it.unitPrice, unitCost: cost));
+      }
+
+      final total = Calc.saleTotal(lines);
+      final excess = old.amountPaid > total ? old.amountPaid - total : 0;
+      final paid = old.amountPaid - excess;
+      final balance = total - paid;
+      if (balance > 0 && customerId == null) {
+        throw ArgumentError('A customer is required when a balance is due');
+      }
+
+      // stock: only the difference moves
+      for (final pid in {...oldQty.keys, ...newQty.keys}) {
+        final diff = (newQty[pid] ?? 0) - (oldQty[pid] ?? 0);
+        if (diff == 0) continue;
+        final row =
+            await txn.query(T.products, columns: ['name', 'quantity_in_stock'], where: 'id = ?', whereArgs: [pid]);
+        final have = row.first['quantity_in_stock'] as int;
+        if (diff > 0 && !allowOversell && have < diff) {
+          throw InsufficientStockException(pid, row.first['name'] as String, have, diff);
+        }
+        await txn.rawUpdate(
+          'UPDATE ${T.products} SET quantity_in_stock = MAX(0, quantity_in_stock - ?), '
+          'updated_at = ?, synced = 0 WHERE id = ?',
+          [diff, DateTime.now().toIso8601String(), pid],
+        );
+        await StockMovementRepository.insertInTxn(
+          txn,
+          StockMovement(
+            productId: pid,
+            type: diff > 0 ? MovementType.sale : MovementType.returned,
+            quantity: -diff,
+            costPrice: oldCost[pid] ?? lines.firstWhere((l) => l.productId == pid).unitCost,
+            date: DateTime.now(),
+            note: 'Sale #$saleId edited',
+          ),
+        );
+      }
+
+      // money: take back anything paid above the new total, newest payment first
+      var left = excess;
+      final payments = await txn.query(T.payments, where: 'sale_id = ?', whereArgs: [saleId], orderBy: 'date DESC, id DESC');
+      for (final r in payments) {
+        final p = Payment.fromMap(r);
+        final cut = left < p.amount ? left : p.amount;
+        left -= cut;
+        if (cut == p.amount && cut > 0) {
+          await txn.delete(T.payments, where: 'id = ?', whereArgs: [p.id]);
+          await SyncQueueRepository.enqueue(txn,
+              entityType: T.payments, entityId: p.id!, action: SyncAction.delete, payload: {'id': p.id});
+        } else if (cut > 0 || customerId != old.customerId) {
+          final changed = {...r, 'amount': p.amount - cut, 'customer_id': customerId, 'synced': 0};
+          await txn.update(T.payments, changed, where: 'id = ?', whereArgs: [p.id]);
+          await SyncQueueRepository.enqueue(txn,
+              entityType: T.payments, entityId: p.id!, action: SyncAction.update, payload: changed);
+        }
+      }
+
+      await txn.delete(T.saleItems, where: 'sale_id = ?', whereArgs: [saleId]);
+      for (final l in lines) {
+        await txn.insert(T.saleItems, l.toMap());
+      }
+
+      final due = balance > 0 ? (dueDate ?? old.dueDate) : null;
+      final updated = Sale(
+        id: saleId,
+        customerId: customerId,
+        date: old.date,
+        totalAmount: total,
+        amountPaid: paid,
+        balanceDue: balance,
+        paymentType: Calc.paymentType(total, paid),
+        dueDate: due,
+        status: Calc.status(balanceDue: balance, dueDate: due),
+        kind: old.kind,
+      );
+      await txn.update(T.sales, updated.toMap(), where: 'id = ?', whereArgs: [saleId]);
+      await SyncQueueRepository.enqueue(txn,
+          entityType: T.sales,
+          entityId: saleId,
+          action: SyncAction.update,
+          payload: {...updated.toMap(), 'items': lines.map((l) => l.toMap()).toList()});
+      return excess;
+    });
+  }
+
   /// Cancels a sale: puts stock back (as 'return') and removes the sale.
   Future<void> delete(int saleId) async {
     final db = await _helper.database;
@@ -253,6 +384,12 @@ class SaleRepository {
             note: 'Sale #$saleId cancelled',
           ),
         );
+      }
+      // reminders already sent stay in the log, just no longer tied to this sale
+      await txn.update(T.remindersLog, {'sale_id': null}, where: 'sale_id = ?', whereArgs: [saleId]);
+      for (final p in await txn.query(T.payments, columns: ['id'], where: 'sale_id = ?', whereArgs: [saleId])) {
+        await SyncQueueRepository.enqueue(txn,
+            entityType: T.payments, entityId: p['id'] as int, action: SyncAction.delete, payload: {'id': p['id']});
       }
       await txn.delete(T.payments, where: 'sale_id = ?', whereArgs: [saleId]);
       await txn.delete(T.saleItems, where: 'sale_id = ?', whereArgs: [saleId]);
@@ -323,6 +460,21 @@ class SaleRepository {
     ];
   }
 
+  /// Quantity, revenue and profit per product for sales in the range (real sales only).
+  Future<List<ProductSales>> productSales(DateTime from, DateTime to) async {
+    final db = await _helper.database;
+    final rows = await db.rawQuery(
+        "SELECT si.product_id AS id, SUM(si.quantity) AS q, SUM(si.quantity * si.unit_price) AS r, "
+        "SUM((si.unit_price - si.unit_cost) * si.quantity) AS p "
+        "FROM ${T.saleItems} si JOIN ${T.sales} s ON s.id = si.sale_id "
+        "WHERE s.date >= ? AND s.date < ? AND s.kind = 'sale' GROUP BY si.product_id",
+        [from.toIso8601String(), to.toIso8601String()]);
+    return [
+      for (final r in rows)
+        ProductSales(r['id'] as int, (r['q'] as int?) ?? 0, (r['r'] as int?) ?? 0, (r['p'] as int?) ?? 0)
+    ];
+  }
+
   /// Balance still unpaid on sales made in the range.
   Future<int> creditOutstanding(DateTime from, DateTime to) async {
     final db = await _helper.database;
@@ -345,6 +497,14 @@ class SaleRepository {
   /// Re-derives status for one sale (used after payments).
   static SaleStatus statusFor(int balance, DateTime? due) =>
       Calc.status(balanceDue: balance, dueDate: due);
+}
+
+class ProductSales {
+  final int productId;
+  final int quantity;
+  final int revenue; // cents
+  final int profit; // cents
+  const ProductSales(this.productId, this.quantity, this.revenue, this.profit);
 }
 
 class TopProduct {

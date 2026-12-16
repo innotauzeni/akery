@@ -44,7 +44,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } else {
       setState(() {
         _busy = false;
-        _error = 'Incorrect email or password';
+        _error = 'Incorrect username, email or password';
       });
     }
   }
@@ -85,14 +85,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             children: [
               TextFormField(
                 controller: _email,
-                keyboardType: TextInputType.emailAddress,
+                keyboardType: TextInputType.text,
+                autocorrect: false,
+                enableSuggestions: false,
                 textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.email],
+                autofillHints: const [AutofillHints.username],
                 style: const TextStyle(color: Colors.white),
                 decoration: const InputDecoration(
-                    labelText: 'Email', prefixIcon: Icon(Icons.mail_outline_rounded)),
+                    labelText: 'Username or email', prefixIcon: Icon(Icons.person_outline_rounded)),
                 validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Enter your email' : null,
+                    (v == null || v.trim().isEmpty) ? 'Enter your username or email' : null,
               ),
               SizedBox(height: context.gapMd),
               TextFormField(

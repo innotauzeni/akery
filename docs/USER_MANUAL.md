@@ -36,9 +36,13 @@ record payments. They **cannot** see cost prices, change stock, add products, se
 
 ## 2. Create your account and log in
 
-- First time: **Create account** – your name, **shop name**, email, password (6+ characters).
+- First time: **Create account** – your name, **shop name**, a **short username**, email, password (6+ characters).
   The first account is the **owner**.
-- Next time: **Log in** with the email and password.
+- Next time: **Log in** with your **username or your email** and the password. A short username such as `sarah`
+  is quicker to type than an email. Capital letters do not matter (`Sarah` = `sarah`).
+- **My account** (More → tap your name): set or change your username, and change your password.
+  If you registered before usernames existed, the app gave you one from your first name; change it there if you like.
+- Staff can have a username too (More → Staff & access → Add staff; optional).
 - **Forgot your password?** It cannot be recovered. Keep it safe. (If you have a backup you can restore
   it on a fresh install – see section 12.)
 - **PIN lock (optional):** **More → PIN lock** → choose a 4-digit PIN. The app then asks for the PIN when
@@ -53,12 +57,28 @@ record payments. They **cannot** see cost prices, change stock, add products, se
 |---|---|
 | Product name | e.g. Roll-on |
 | Category | Perfume, Foam bath, Roll-on, Clothes, Other. Choose **+ New category…** to add your own |
+| Photo | optional. Tap the picture box: take a photo or choose one. The app makes it small automatically so the app stays fast |
 | Size / variant | optional, e.g. 50ml, Large, Blue |
-| Cost price | what you paid. Used to work out your profit |
-| Selling price | what the customer pays. The app shows your profit per item |
+| **One item is counted in** | each, pair, bottle, kg, litre, metre ... Prices and stock are always per single item |
+| **I buy it in packs** | switch on if you buy by the case, carton or box (see below) |
+| Cost price (each) | what one item cost you. Used to work out your profit (filled in for you when you buy in packs) |
+| Selling price (each) | what the customer pays for one item. The app shows your profit on each item |
 | **How many do you have now?** | your current stock, e.g. **20** |
 | Low-stock warning level | you are warned when stock falls to this number |
 | Barcode | optional |
+
+### Buying in cases, cartons or boxes (no dividing by hand)
+
+Example: you buy perfume in a **case of 12 bottles** for **96.00**.
+
+1. In the product, switch on **I buy it in packs**.
+2. Choose what the pack is called (*Case*), type **12** for the items in one case, and **96.00** for what one case costs you.
+3. The app shows **"That is 8.00 for each bottle"** and fills in the cost of each item. You only set your selling price per bottle.
+4. When creating the product you can count your stock **in cases**: 9 cases = 108 bottles. The product page shows stock both ways, for example **9 cases + 4 bottles**.
+5. **Stock entry** also works by the case: pick the product, choose *By case*, enter **9** and the **cost per case**. The app adds 108 items and works out the cost of each one.
+6. On the **Sell** screen a product bought in packs has a **+ Case of 12** button that adds a whole case to the sale in one tap. Prices stay per item.
+
+Stock, prices and profit are always kept per single item, so reports stay correct. (A special price for buying a whole case, or "2 for 1" offers, is not in this version.)
 
 ### "I have 20 Roll-ons – how do I capture them?"
 Two ways:
@@ -104,6 +124,11 @@ low-stock and out-of-stock counts. Tap **Low stock** to see what to reorder.
 
 The stock is reduced automatically. If you try to sell more than you have, the line turns red –
 switch on **Sell anyway** only if your stock records are wrong.
+
+### Fix a mistake: edit or cancel a sale (owner only)
+Open the sale (**Sales history**, or the customer and tap the sale). At the bottom:
+- **Edit this sale:** change quantities or prices, remove or add products, change the customer or pay-by date. Only the difference goes back to (or comes out of) stock. If the new total is less than what was paid, the app tells you how much to give back.
+- **Cancel sale and return stock:** all items go back into stock, the customer no longer owes for it, and its payment records are removed. Give back any money already paid.
 
 ### The receipt
 After the sale you see the receipt. Send it with **WhatsApp**, **SMS**, **Email** or **Share**.
@@ -229,6 +254,42 @@ If you fiscalise with ZIMRA through **Fiscal** (https://fiscal.daraerp.co.zw), *
 5. **Bring in items from Fiscal** adds products you created on the website.
 
 Full explanation, what works today and what does not: **FISCAL_INTEGRATION.md**. Sales are not sent to ZIMRA from Akery yet.
+
+## 13b1. Suppliers and what you owe them
+
+**More → Suppliers & what I owe** (also in the side menu and the Stock screen).
+
+1. **New supplier:** name, phone, notes.
+2. **Buying stock on credit:** in **Stock entry** the supplier is optional. Pick one if you know it. If you have not paid everything, switch on **I have not paid all of it yet**, type what you paid now (0 if nothing) and the date you will pay. The stock is added and the rest is saved as money you owe that supplier. Do not know the supplier? Leave it empty: the debt is kept under "Unknown supplier", which you can rename later. If you paid in full, leave the switch off; the purchase is still kept in the supplier's history.
+3. **Other bills** (transport, rent, goods you do not count in stock): open the supplier → **Add purchase**.
+4. **Paying:** open the supplier → **Pay supplier** to pay a lump sum (the oldest purchases are settled first), or tap **Pay** on one purchase. You cannot pay more than you owe.
+5. The Suppliers list shows the **total you owe**, who is **overdue**, and who is paid up. A supplier with purchases cannot be deleted, so your history stays correct.
+
+Purchases are costs of stock, so they do not change your profit (profit uses the cost of what you sold). Everything is stored on the phone, is part of the backup file, and joins the sync queue if you use sync.
+
+## 13b2. Units: each, case, pack, dozen, bag, ml, tonne...
+
+In **Products → Add product**:
+1. **Unit** = what one sale item is (choose **Other...** to type your own, such as slab or bunch): each, piece, pair, pack, case, carton, dozen, bag, box, bottle, can, sachet, roll, set, gram, kg, tonne, ml, litre, metre.
+2. Switch on **I buy it in packs** if you buy in bulk, choose the **pack name** (or **Other...** to type your own) (case, carton, box, pack, packet, crate, bale, bag, sack, bundle, tray, dozen, drum, roll), type **items in one pack** and **what one pack costs**. The cost of each item is worked out for you.
+3. Examples: perfume, unit *bottle*, pack *case* of 12 at 96.00 → 8.00 each. Sugar, unit *kg*, pack *bag* of 50. Juice concentrate, unit *ml*, pack *drum* of 20000.
+Stock is always counted in single units, so sales and profit stay correct. Stock entry lets you receive by the pack or by the item.
+
+## 13c. Pricing, restocking and the AI helper
+
+**Profit & price calculator** (Stock → *Profit & price calculator*, or *Help me price this* inside a product).
+Type what you bought and what you paid, e.g. **24 roll-ons for 18.50**. It shows what each one costs you (77c), the break-even price,
+four ready selling prices (from competitive to premium) with your profit on each and on all 24, a box to **try your own price**,
+and **bundle deals** such as "3 for ...". Choose "In packs / cases" if you bought cases. Opened from a product, *Use ... as the selling price* fills the price in for you.
+
+**Smart restock** (Stock → *Smart restock*). Uses your own sales of the last 7, 30 or 90 days to list what to buy now, what to buy soon,
+and what is not selling. It suggests how many (whole cases for pack items) and about what it will cost. Tick the lines you want and tap
+**Start stock entry** to receive them. It works without internet and without AI.
+
+**Ask AI** (More → *Ask AI*, owner only). Ask anything: "What should I buy this week?", "Which products make me the most profit?".
+Set it up once in *AI settings*: choose **Google Gemini, OpenRouter, OpenAI, Anthropic Claude** or another service, paste **your own key**, and pick
+the model from the list. A short summary of your shop goes with each question; phone numbers and emails never do, and customer names
+stay hidden unless you allow them. Needs internet; the rest of the app does not. Details: **AI_ASSISTANT.md**. AI can be wrong, so check its numbers before you spend money.
 
 ## 14. Questions and problems
 

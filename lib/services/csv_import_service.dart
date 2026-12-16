@@ -100,7 +100,19 @@ class CsvImportService {
         continue;
       }
       final variant = _pick(r, ['size_or_variant', 'variant', 'size']);
-      final cost = Money.parse(_pick(r, ['cost_price', 'cost', 'buying_price']) ?? '0') ?? 0;
+      var cost = Money.parse(_pick(r, ['cost_price', 'cost', 'buying_price']) ?? '0') ?? 0;
+      final unitRaw = _pick(r, ['unit', 'uom', 'unit_of_measure'])?.toLowerCase();
+      final unit = unitRaw ?? 'each';
+      final packName = _pick(r, ['pack_name', 'pack', 'case_name'])?.toLowerCase();
+      final packSizeText = _pick(r, ['pack_size', 'items_per_pack', 'units_per_pack']);
+      final packSize = packSizeText == null ? 1 : int.tryParse(packSizeText.replaceAll(RegExp(r'[^0-9]'), ''));
+      if (packSize == null || packSize < 1) {
+        _error(res, line, 'pack_size "$packSizeText" must be a whole number (items in one pack)');
+        continue;
+      }
+      final packCost = Money.parse(_pick(r, ['pack_cost', 'cost_per_pack', 'case_cost']) ?? '');
+      // cost of one item from the pack cost, when only the pack cost is given
+      if (cost == 0 && packCost != null && packSize > 1) cost = Product.costEach(packCost, packSize);
       final price =
           Money.parse(_pick(r, ['selling_price', 'price', 'selling']) ?? '0') ?? 0;
       final qtyText = _pick(r, ['quantity', 'qty', 'stock', 'quantity_in_stock']) ?? '0';
@@ -145,6 +157,11 @@ class CsvImportService {
             sellingPrice: price,
             lowStockLevel: low,
             barcode: barcode ?? match.barcode,
+            // pack and unit are only changed when the file has those columns
+            unit: unitRaw,
+            packName: packSizeText == null ? null : packName,
+            packSize: packSizeText == null ? null : packSize,
+            packCost: packSizeText == null ? null : packCost,
             hsCode: hs ?? match.hsCode,
             taxPercent: tax ?? match.taxPercent,
           ));
@@ -161,6 +178,10 @@ class CsvImportService {
             barcode: barcode,
             hsCode: hs,
             taxPercent: tax,
+            unit: unit,
+            packName: packSize > 1 ? packName : null,
+            packSize: packSize,
+            packCost: packSize > 1 ? packCost : null,
             createdAt: now,
             updatedAt: now,
           ));

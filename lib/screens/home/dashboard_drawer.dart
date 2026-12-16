@@ -19,6 +19,10 @@ import '../sales/sales_history_screen.dart';
 import '../sales/sell_screen.dart';
 import '../settings/settings_screen.dart';
 import '../settings/sync_status_screen.dart';
+import '../ai/ai_chat_screen.dart';
+import '../stock/pricing_calculator_screen.dart';
+import '../stock/restock_screen.dart';
+import '../suppliers/suppliers_screen.dart';
 import '../stock/stock_entry_screen.dart';
 import '../stock/stock_take_screen.dart';
 
@@ -127,6 +131,12 @@ class DashboardDrawer extends ConsumerWidget {
             }),
             item(Icons.playlist_add_rounded, 'Stock entry', () => _go(context, const StockEntryScreen())),
             item(Icons.fact_check_outlined, 'Stock take', () => _go(context, const StockTakeScreen())),
+            item(Icons.local_shipping_outlined, 'Suppliers & what I owe', () => _go(context, const SuppliersScreen())),
+            item(Icons.calculate_outlined, 'Profit & price calculator',
+                () => _go(context, const PricingCalculatorScreen())),
+            item(Icons.insights_outlined, 'Smart restock', () => _go(context, const RestockScreen())),
+            if (ref.read(currentUserProvider)?.isOwner ?? false)
+              item(Icons.auto_awesome_outlined, 'Ask AI', () => _go(context, const AiChatScreen())),
             group('People'),
             item(Icons.people_outline_rounded, 'Customers & credit', () {
               ref.read(customerFilterProvider.notifier).state = CustomerFilter.all;

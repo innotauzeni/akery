@@ -7,6 +7,7 @@ import '../../models/product.dart';
 import '../../providers/inventory_providers.dart';
 import '../../providers/sales_providers.dart';
 import '../../widgets/common.dart';
+import '../../widgets/product_thumb.dart';
 import 'checkout_screen.dart';
 import 'sales_history_screen.dart';
 
@@ -162,6 +163,8 @@ class _SellTile extends ConsumerWidget {
         child: Padding(
           padding: EdgeInsets.all(context.gapMd),
           child: Row(children: [
+            ProductThumb(productId: p.id, size: 52, label: p.name),
+            SizedBox(width: context.gapSm * 1.5),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(p.name,
@@ -173,13 +176,26 @@ class _SellTile extends ConsumerWidget {
                   Text(p.sizeOrVariant!, style: Theme.of(context).textTheme.bodySmall),
                 SizedBox(height: context.gapXs),
                 Wrap(spacing: context.gapSm, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                  Text(Money.format(p.sellingPrice),
+                  Text('${Money.format(p.sellingPrice)} ${p.unit}',
                       style: Theme.of(context)
                           .textTheme
                           .titleSmall
                           ?.copyWith(fontWeight: FontWeight.w800)),
                   StockBadge(p),
                 ]),
+                if (p.hasPack)
+                  Padding(
+                    padding: EdgeInsets.only(top: context.gapXs),
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 34),
+                          padding: EdgeInsets.symmetric(horizontal: context.gapSm * 1.5),
+                          visualDensity: VisualDensity.compact),
+                      // sells a whole pack in one tap: the price is still per item
+                      onPressed: () => cart.setQty(p, qty + p.packSize),
+                      child: Text('+ ${p.packLabel} of ${p.packSize}'),
+                    ),
+                  ),
               ]),
             ),
             SizedBox(width: context.gapSm),

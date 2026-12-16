@@ -1,11 +1,32 @@
+/// What a single item is counted in.
+const productUnits = [
+  'each', 'piece', 'pair', 'pack', 'case', 'carton', 'dozen', 'bag', 'box', 'bottle', 'can', 'sachet', 'roll', 'set',
+  'gram', 'kg', 'tonne', 'ml', 'litre', 'metre',
+];
+
+/// What a bulk pack is called when you buy by the case / carton / box.
+const packNames = [
+  'case', 'carton', 'box', 'pack', 'packet', 'crate', 'bale', 'bag', 'sack', 'bundle', 'tray', 'dozen', 'drum', 'roll',
+];
+
+/// Words that stay the same for 1 or many (abbreviations and "each").
+const _sameWords = {'each', 'kg', 'ml', 'g', 'l', 'm', 'cm', 'mm'};
+
+/// "bottle" -> "bottles", "box" -> "boxes"; "kg", "ml" and "each" never change.
+String pluralize(String word, int n) {
+  if (n == 1 || _sameWords.contains(word) || word.endsWith('s')) return word;
+  if (word.endsWith('x') || word.endsWith('ch') || word.endsWith('sh')) return '${word}es';
+  return '${word}s';
+}
+
 class Product {
   final int? id;
   final String name;
   final String category;
   final String? sizeOrVariant;
-  final int costPrice; // cents
-  final int sellingPrice; // cents
-  final int quantityInStock;
+  final int costPrice; // cents, per ONE item
+  final int sellingPrice; // cents, per ONE item
+  final int quantityInStock; // always counted in single items
   final int lowStockLevel;
   final String? barcode;
   final DateTime createdAt;
@@ -19,6 +40,15 @@ class Product {
 
   /// When this product was last sent to Fiscal (null = never).
   final DateTime? fiscalSyncedAt;
+
+  /// What one item is counted in: each, pair, bottle, kg ...
+  final String unit;
+
+  /// Buying in bulk: "case", "carton"... and how many single items are in one.
+  /// Stock, price and cost are always per single item; the pack is for buying and counting.
+  final String? packName;
+  final int packSize; // items in one pack; 1 = not sold/bought in packs
+  final int? packCost; // cents paid for ONE whole pack (cost per item is worked out from it)
 
   const Product({
     this.id,
@@ -35,6 +65,10 @@ class Product {
     this.hsCode,
     this.taxPercent,
     this.fiscalSyncedAt,
+    this.unit = 'each',
+    this.packName,
+    this.packSize = 1,
+    this.packCost,
   });
 
   bool get isLowStock => quantityInStock <= lowStockLevel;
@@ -42,6 +76,34 @@ class Product {
   /// "Roll-on 50ml" – the name together with its size / variant.
   String get displayName =>
       (sizeOrVariant == null || sizeOrVariant!.trim().isEmpty) ? name : '$name ${sizeOrVariant!.trim()}';
+
+  bool get hasPack => packSize > 1;
+
+  /// "case", "carton"... (or "pack" when no name was chosen).
+  String get packLabel => (packName == null || packName!.trim().isEmpty) ? 'pack' : packName!.trim();
+
+  /// "bottle" -> "bottles" when there is more than one. "each" and "kg" stay as they are.
+  String unitLabel(int n) => pluralize(unit, n);
+
+  static String _plural(String word, int n) => pluralize(word, n);
+
+  /// "Case of 12".
+  String get packDescription => '${packLabel[0].toUpperCase()}${packLabel.substring(1)} of $packSize';
+
+  /// Stock shown in packs: "9 cases + 4 each". Plain "108 each" when the product has no pack.
+  String stockAsPacks([int? qty]) {
+    final q = qty ?? quantityInStock;
+    if (!hasPack) return '$q ${unitLabel(q)}';
+    final packs = q ~/ packSize;
+    final loose = q % packSize;
+    final parts = <String>[];
+    if (packs > 0 || loose == 0) parts.add('$packs ${_plural(packLabel, packs)}');
+    if (loose > 0) parts.add('$loose ${unitLabel(loose)}');
+    return parts.join(' + ');
+  }
+
+  /// Cost of one item when a whole pack costs [packCost] cents (rounded to the nearest cent).
+  static int costEach(int packCost, int packSize) => packSize <= 1 ? packCost : (packCost / packSize).round();
 
   static final _hsPattern = RegExp(r'^(\d{4}|\d{6}|\d{8})$');
 
@@ -62,6 +124,10 @@ class Product {
     String? hsCode,
     double? taxPercent,
     DateTime? fiscalSyncedAt,
+    String? unit,
+    String? packName,
+    int? packSize,
+    int? packCost,
   }) =>
       Product(
         id: id ?? this.id,
@@ -78,6 +144,10 @@ class Product {
         hsCode: hsCode ?? this.hsCode,
         taxPercent: taxPercent ?? this.taxPercent,
         fiscalSyncedAt: fiscalSyncedAt ?? this.fiscalSyncedAt,
+        unit: unit ?? this.unit,
+        packName: packName ?? this.packName,
+        packSize: packSize ?? this.packSize,
+        packCost: packCost ?? this.packCost,
       );
 
   Map<String, Object?> toMap() => {
@@ -95,6 +165,10 @@ class Product {
         'hs_code': hsCode,
         'tax_percent': taxPercent,
         'fiscal_synced_at': fiscalSyncedAt?.toIso8601String(),
+        'unit': unit,
+        'pack_name': packName,
+        'pack_size': packSize,
+        'pack_cost': packCost,
       };
 
   factory Product.fromMap(Map<String, Object?> m) => Product(
@@ -114,5 +188,9 @@ class Product {
         fiscalSyncedAt: m['fiscal_synced_at'] == null
             ? null
             : DateTime.tryParse(m['fiscal_synced_at'] as String),
+        unit: (m['unit'] as String?) ?? 'each',
+        packName: m['pack_name'] as String?,
+        packSize: (m['pack_size'] as int?) ?? 1,
+        packCost: m['pack_cost'] as int?,
       );
 }

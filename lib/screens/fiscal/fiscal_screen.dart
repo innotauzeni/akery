@@ -429,8 +429,12 @@ class _LinkedState extends ConsumerState<_Linked> {
           banner(Icons.science_outlined, Brand.warn,
               'Free trial: you can use demo (test) devices. A live ZIMRA device needs a paid plan.'),
         if (s != null && !s.canManageStock)
-          banner(Icons.lock_outline, Brand.danger,
-              'This Fiscal user is not allowed to manage stock. Ask your company administrator on Fiscal to give you the inventory permission.'),
+          banner(Icons.lock_outline, Brand.warn,
+              s.permissions.isEmpty
+                  ? 'Fiscal did not list any permissions for this user. Sending may be refused. Check on Fiscal that this user has a role (Roles & access).'
+                  : 'Fiscal says your role (${s.roles.isEmpty ? 'none' : s.roles.join(', ')}) does not include "keep stock" (inventory.manage), so sending may be refused. '
+                      'This usually means the Fiscal server is an older version without the Inventory module, or the role was edited. '
+                      'You can still try: Fiscal will answer with the exact reason.'),
         if (s != null && s.mfaSetupRequired)
           banner(Icons.security, Brand.warn,
               'Fiscal asks your company to turn on two-step protection. Set it up on the Fiscal website, then come back.'),
@@ -490,7 +494,7 @@ class _LinkedState extends ConsumerState<_Linked> {
               ),
               SizedBox(height: context.gapSm),
               FilledButton.icon(
-                onPressed: (_busy || (s != null && !s.canManageStock)) ? null : _send,
+                onPressed: _busy ? null : _send,
                 icon: _busy
                     ? const SizedBox(
                         width: 18,
@@ -519,7 +523,7 @@ class _LinkedState extends ConsumerState<_Linked> {
                   style: small),
               SizedBox(height: context.gapSm),
               OutlinedButton.icon(
-                onPressed: (_busy || (s != null && !s.canViewStock)) ? null : _pull,
+                onPressed: _busy ? null : _pull,
                 icon: const Icon(Icons.cloud_download_outlined),
                 label: const Text('Look for new items on Fiscal'),
               ),

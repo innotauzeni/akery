@@ -92,6 +92,13 @@ WORKS OFFLINE. KEEPS YOUR DATA SAFE.
 - Bring in your product and customer lists from a spreadsheet (CSV)
 - Optional PIN lock
 
+PRICE IT RIGHT, BUY THE RIGHT STOCK
+- Profit and price calculator: bought 24 for 18.50? See your cost each, your profit and prices to charge, including bundle deals
+- Buy in cases and packs: the cost of each item is worked out for you
+- Suppliers: record stock bought on credit, see what you owe and who is overdue, and pay them off
+- Smart restock: what to buy and how many, from your own sales
+- Optional AI helper: ask questions about your shop using your own Gemini, OpenRouter, OpenAI or Claude key
+
 FOR GROWING SHOPS
 - Owner and staff logins: staff can sell without seeing your costs
 - Expenses, so your profit is accurate
@@ -105,7 +112,7 @@ GOOD TO KNOW
 - The shop's data lives on one phone or tablet. Staff log in on that same device.
 - Make a backup regularly: if a phone is lost and there is no backup, the data cannot be recovered.
 
-Questions or ideas? Contact us: [your email or WhatsApp number]
+Questions or ideas? support@daraerp.co.zw or WhatsApp +263 77 491 4150
 ```
 
 *(Length: 2,313 characters – well inside a 4,000 limit. It uses plain "-" bullets because some store forms
@@ -131,9 +138,9 @@ First release of Akery Shop:
 | **Price** | **[Free / your choice]** – the app has no payment system inside it |
 | **Contains ads?** | No |
 | **In-app purchases?** | No |
-| **Developer / publisher name** | **[Akery Pvt Ltd]** |
-| **Contact email** | **[your support email]** |
-| **Website** | **[your website, optional]** |
+| **Developer / publisher name** | **Innocent Tauzeni** |
+| **Contact email** | **support@daraerp.co.zw** |
+| **Website** | **https://daraerp.co.zw** |
 | **Privacy policy URL** | **[web address where you publish `docs/PRIVACY_POLICY.md`]** – required |
 
 **Search keywords / tags** (use what fits the form's limit):
@@ -156,7 +163,7 @@ Messages to customers are sent by opening the phone's own SMS / WhatsApp / email
 ## 8. Data safety answers (if the form asks)
 
 - **Data collected by the developer:** None. Business data is stored on the user's device only.
-- **Data shared with third parties:** None by the app. The user may share files (backups, reports, receipts) with apps they choose, and may turn on sync to a server they control.
+- **Data shared with third parties:** None by the app. The user may share files (backups, reports, receipts) with apps they choose, and may turn on sync to a server they control. If the owner turns on the optional AI helper with their own key, their question and a short shop summary (no phone numbers or emails) go to the AI service they chose, only when they ask a question. Declare this if the form asks about sharing data with third parties.
 - **Data encrypted in transit:** Yes (HTTPS) for the optional sync and Fiscal link.
 - **Can users delete their data?** Yes – clear the app's storage or uninstall.
 - **Account creation:** A local account on the phone (no server account).

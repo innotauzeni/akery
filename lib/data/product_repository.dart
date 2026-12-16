@@ -1,3 +1,4 @@
+import 'package:sqflite/sqflite.dart' show Transaction;
 import '../core/constants.dart';
 import '../core/db_helper.dart';
 import '../models/product.dart';
@@ -8,9 +9,10 @@ import 'sync_queue_repository.dart';
 /// One line of a stock entry: "20 × Roll-on at cost 1.50".
 class StockEntryLine {
   final int productId;
-  final int qty;
-  final int costPrice; // cents per unit
-  const StockEntryLine(this.productId, this.qty, this.costPrice);
+  final int qty; // always in single items (9 cases of 12 = 108)
+  final int costPrice; // cents per single item
+  final int? packCost; // cents per whole pack, when it was bought by the pack
+  const StockEntryLine(this.productId, this.qty, this.costPrice, {this.packCost});
 }
 
 class ProductRepository {
@@ -173,7 +175,9 @@ class ProductRepository {
 
   /// Stock entry: receive many product lines at once (one transaction).
   /// Each line adds quantity, records the cost paid and a restock movement.
-  Future<void> receiveStock(List<StockEntryLine> lines, {String? note}) async {
+  /// [alsoInTxn] runs inside the same transaction (used to record what you owe the supplier together with the stock).
+  Future<void> receiveStock(List<StockEntryLine> lines,
+      {String? note, Future<void> Function(Transaction txn)? alsoInTxn}) async {
     if (lines.isEmpty) throw ArgumentError('Add at least one product');
     final db = await _helper.database;
     await db.transaction((txn) async {
@@ -185,6 +189,10 @@ class ProductRepository {
           'cost_price = ?, updated_at = ?, synced = 0 WHERE id = ?',
           [l.qty, l.costPrice, now.toIso8601String(), l.productId],
         );
+        if (l.packCost != null) {
+          // bought by the pack: remember what one whole pack cost
+          await txn.rawUpdate('UPDATE ${T.products} SET pack_cost = ? WHERE id = ?', [l.packCost, l.productId]);
+        }
         await StockMovementRepository.insertInTxn(
           txn,
           StockMovement(
@@ -198,6 +206,7 @@ class ProductRepository {
         );
         await _enqueueProduct(txn, l.productId);
       }
+      if (alsoInTxn != null) await alsoInTxn(txn);
     });
   }
 

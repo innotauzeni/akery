@@ -7,12 +7,16 @@ import '../../providers/auth_provider.dart';
 import '../../widgets/inputs.dart';
 import '../../providers/sales_providers.dart';
 import '../../widgets/common.dart';
+import '../ai/ai_chat_screen.dart';
+import '../suppliers/suppliers_screen.dart';
 import '../auth/login_screen.dart';
 import '../expenses/expenses_screen.dart';
 import '../reports/reports_screen.dart';
 import '../settings/settings_screen.dart';
 import '../../services/pin_service.dart';
 import '../fiscal/fiscal_screen.dart';
+import 'about_screen.dart';
+import 'account_screen.dart';
 import 'backup_screen.dart';
 import 'staff_screen.dart';
 
@@ -40,9 +44,13 @@ class MoreScreen extends ConsumerWidget {
                 ),
                 title: Text(user?.name ?? '',
                     style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text('${user?.email ?? ''}\n'
+                subtitle: Text(
+                    '${user?.username == null ? '' : '@${user!.username}  '}${user?.email ?? ''}\n'
                     '${owner ? 'Owner • back office' : 'Staff • front office'}'),
                 isThreeLine: true,
+                trailing: const Icon(Icons.edit_outlined),
+                onTap: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => const AccountScreen())),
               ),
             ),
             SizedBox(height: context.gapMd),
@@ -88,6 +96,22 @@ class MoreScreen extends ConsumerWidget {
               ),
               SizedBox(height: context.gapSm),
               ActionCard(
+                icon: Icons.local_shipping_outlined,
+                title: 'Suppliers & what I owe',
+                subtitle: 'Purchases on credit, who is due, and payments to suppliers',
+                onTap: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => const SuppliersScreen())),
+              ),
+              SizedBox(height: context.gapSm),
+              ActionCard(
+                icon: Icons.auto_awesome_outlined,
+                title: 'Ask AI',
+                subtitle: 'Get advice on what to buy. Choose Gemini, OpenRouter, OpenAI, Claude...',
+                onTap: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => const AiChatScreen())),
+              ),
+              SizedBox(height: context.gapSm),
+              ActionCard(
                 icon: Icons.verified_outlined,
                 title: 'Fiscal (ZIMRA)',
                 subtitle: 'Link your Fiscal account and send your products online',
@@ -97,6 +121,13 @@ class MoreScreen extends ConsumerWidget {
             ],
             SizedBox(height: context.gapSm),
             const _PinCard(),
+            SizedBox(height: context.gapSm),
+            ActionCard(
+              icon: Icons.info_outline,
+              title: 'About, privacy and terms',
+              subtitle: 'The developer, contact details and legal pages',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AboutScreen())),
+            ),
             SizedBox(height: context.gapMd),
             OutlinedButton.icon(
               onPressed: () {

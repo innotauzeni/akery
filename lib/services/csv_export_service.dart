@@ -32,6 +32,10 @@ class CsvExportService {
     'barcode',
     'hs_code',
     'tax_percent',
+    'unit',
+    'pack_name',
+    'pack_size',
+    'pack_cost',
   ];
 
   static const customerHeaders = [
@@ -91,6 +95,10 @@ class CsvExportService {
             _s(r['barcode']),
             _s(r['hs_code']),
             _taxText(r['tax_percent']),
+            _s(r['unit']),
+            _s(r['pack_name']),
+            ((r['pack_size'] as int?) ?? 1) > 1 ? _s(r['pack_size']) : '',
+            r['pack_cost'] == null ? '' : _m(r['pack_cost']),
           ]
       ]),
       'customers.csv': Csv.encode([
@@ -185,8 +193,8 @@ class CsvExportService {
 class CsvTemplates {
   static String products() => Csv.encode([
         CsvExportService.productHeaders,
-        ['Roll-on', 'Roll-on', '50ml', '1.50', '3.00', '20', '5', '', '33072000', '15'],
-        ['Perfume', 'Perfume', '100ml', '8.00', '15.00', '12', '3', '', '33030010', '15'],
+        ['Roll-on', 'Roll-on', '50ml', '1.50', '3.00', '20', '5', '', '33072000', '15', 'each', '', '', ''],
+        ['Perfume', 'Perfume', '100ml', '8.00', '15.00', '12', '3', '', '33030010', '15', 'bottle', 'case', '12', '96.00'],
       ]);
 
   static String customers() => Csv.encode([

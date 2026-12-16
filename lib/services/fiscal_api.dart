@@ -44,6 +44,7 @@ class FiscalSession {
   final String userName;
   final String companyName;
   final List<String> permissions;
+  final List<String> roles; // e.g. ClientAdmin, Operator, Viewer
   final bool billingLocked; // subscription unpaid
   final bool demoOnly; // free trial: demo devices only
   final bool mfaRequired;
@@ -59,6 +60,7 @@ class FiscalSession {
     this.userName = '',
     this.companyName = '',
     this.permissions = const [],
+    this.roles = const [],
     this.billingLocked = false,
     this.demoOnly = false,
     this.mfaRequired = false,
@@ -84,6 +86,7 @@ class FiscalSession {
       userName: name.isNotEmpty ? name : ((u['userName'] as String?) ?? ''),
       companyName: (u['clientName'] as String?) ?? '',
       permissions: [for (final p in (j['permissions'] as List? ?? const [])) '$p'],
+      roles: [for (final r in (u['roles'] as List? ?? const [])) '$r'],
       billingLocked: j['billingLocked'] == true,
       demoOnly: j['demoOnly'] == true,
       mfaRequired: j['mfaRequired'] == true,
@@ -337,7 +340,16 @@ class FiscalApi {
       await refresh();
       return _request(method, path, body: body, auth: auth, timeout: timeout, retried: true);
     }
-    if (res.statusCode < 200 || res.statusCode >= 300) throw _error(res);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      final err = _error(res);
+      // the Inventory endpoints do not exist on an older Fiscal server: say so plainly
+      if (res.statusCode == 404 && path.startsWith('/api/v1/inventory')) {
+        throw const FiscalException(404, 'INVENTORY_UNAVAILABLE',
+            'Fiscal answered "not found" for Inventory. The Fiscal server you are connected to may be an older '
+            'version without the Inventory module. Ask the Fiscal administrator to update it.');
+      }
+      throw err;
+    }
     return res;
   }
 

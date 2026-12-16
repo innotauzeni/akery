@@ -23,7 +23,7 @@ builds fall back to the debug key — fine for testing, **not** for publishing.
 
 ## 2. Set the version (every upload needs a higher build number)
 
-In `pubspec.yaml`: `version: 1.0.0+1` → name `1.0.0`, code `1`.
+In `pubspec.yaml`: `version: 1.1.1+3` → name `1.1.1`, code `3`.
 Bump the `+N` for every new upload (`1.0.1+2`, ...).
 
 ## 3. Build

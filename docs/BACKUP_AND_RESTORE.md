@@ -19,6 +19,18 @@ A backup takes 30 seconds. Please do it every week (every day if you sell a lot)
 **Tip:** Do it at the end of every week. The Home screen reminds you if you have not backed up for 7 days.
 **Tip:** Keep the file somewhere that is **not only on the phone** (Drive, email, WhatsApp to yourself, a computer).
 
+## A2. Keep the backup on the phone, in Google Drive or in OneDrive
+
+After **Back up now** (or **Export all data to CSV**) the app asks **Where do you want to keep it?**
+
+| Choice | What happens |
+|---|---|
+| **A folder on this phone** | You pick a place once (for example *Documents*). The app creates a folder with **your shop's name** inside it and saves the file there. Next time it is one tap. CSV exports go in a dated sub-folder, e.g. `CSV 20261119_1000`. |
+| **Google Drive, OneDrive or another place** | The phone's *Save to...* screen opens. Choose Drive, OneDrive, a memory card or any folder, and (if you like) make a folder named after your shop. CSV files are saved as one **zip** file; unzip it to get the CSVs. |
+| **Share (WhatsApp, email...)** | As before. |
+
+Tip: do both. Keep one copy in the shop folder on the phone and one copy in Drive or OneDrive. A copy only on the phone is lost with the phone.
+
 ## B. Phone broken, lost or replaced? Get everything back
 
 On the **new phone** (or after reinstalling the app):
@@ -90,8 +102,14 @@ Your stock, prices, customers and what each customer owes come back.
 | `quantity` | no (default 0) | 20 |
 | `low_stock_level` | no (default 5) | 5 |
 | `barcode` | no | 6001234567890 |
+| `hs_code` | no | 33072000 (ZIMRA tariff code, 4, 6 or 8 digits) |
+| `tax_percent` | no | 15 |
+| `unit` | no (default each) | bottle |
+| `pack_name` | no | case |
+| `pack_size` | no | 12 (items in one case) |
+| `pack_cost` | no | 96.00 (what one case costs; if `cost_price` is empty the cost of each item is worked out as 96.00 ÷ 12) |
 
-Prices are normal amounts (`3.00`), **not cents**. A product that already exists (same name and size, or same
+Prices are normal amounts (`3.00`), **not cents**. Photos are not in CSV files; they are included in the full backup file. A product that already exists (same name and size, or same
 barcode) only gets its prices/category updated – **its stock is never changed by an import**, so importing
 twice does no harm.
 

@@ -71,7 +71,7 @@ void main() {
 
   test('in-app templates use the same columns the manual describes', () {
     expect(CsvExportService.productHeaders,
-        ['name', 'category', 'size_or_variant', 'cost_price', 'selling_price', 'quantity', 'low_stock_level', 'barcode', 'hs_code', 'tax_percent']);
+        ['name', 'category', 'size_or_variant', 'cost_price', 'selling_price', 'quantity', 'low_stock_level', 'barcode', 'hs_code', 'tax_percent', 'unit', 'pack_name', 'pack_size', 'pack_cost']);
     expect(CsvExportService.customerHeaders,
         ['name', 'phone', 'whatsapp', 'email', 'notes', 'balance_owing', 'due_date']);
     expect(read('docs/templates/products_template.csv').split('\n').first.trim(),

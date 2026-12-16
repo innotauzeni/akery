@@ -6,6 +6,7 @@ import '../../core/spacing.dart';
 import '../../models/product.dart';
 import '../../providers/inventory_providers.dart';
 import '../../widgets/common.dart';
+import '../../widgets/product_thumb.dart';
 import 'product_detail_screen.dart';
 import 'product_form_screen.dart';
 
@@ -108,6 +109,8 @@ class _ProductCard extends StatelessWidget {
             padding: EdgeInsets.all(context.gapMd),
             child: Row(
               children: [
+                ProductThumb(productId: p.id, size: 56, label: p.name),
+                SizedBox(width: context.gapMd),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,7 +129,9 @@ class _ProductCard extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       SizedBox(height: context.gapXs),
-                      Text('Sells ${Money.format(p.sellingPrice)}',
+                      Text(
+                          'Sells ${Money.format(p.sellingPrice)} ${p.unit}'
+                          '${p.hasPack ? ' • ${p.packDescription}' : ''}',
                           style: Theme.of(context).textTheme.bodyMedium),
                     ],
                   ),

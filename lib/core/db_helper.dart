@@ -14,7 +14,7 @@ class DbHelper {
   static const _dbName = 'shop_tracker.db';
 
   /// Current schema version. Backups from a newer version are refused.
-  static const schemaVersion = 5;
+  static const schemaVersion = 7;
 
   final String? _customPath;
   Database? _db;
@@ -47,6 +47,69 @@ class DbHelper {
     if (from < 3) await _v3(db);
     if (from < 4) await _v4(db);
     if (from < 5) await _v5(db);
+    if (from < 6) await _v6(db);
+    if (from < 7) await _v7(db);
+  }
+
+  /// v7: suppliers, what you owe them (bills) and what you paid (supplier payments).
+  Future<void> _v7(Database db) async {
+    await db.execute('''
+      CREATE TABLE ${T.suppliers}(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        phone TEXT,
+        notes TEXT,
+        created_at TEXT NOT NULL,
+        synced INTEGER NOT NULL DEFAULT 0
+      )''');
+    await db.execute('''
+      CREATE TABLE ${T.supplierBills}(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        supplier_id INTEGER NOT NULL REFERENCES ${T.suppliers}(id),
+        date TEXT NOT NULL,
+        total_amount INTEGER NOT NULL,
+        amount_paid INTEGER NOT NULL DEFAULT 0,
+        due_date TEXT,
+        note TEXT,
+        synced INTEGER NOT NULL DEFAULT 0
+      )''');
+    await db.execute('''
+      CREATE TABLE ${T.supplierPayments}(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bill_id INTEGER NOT NULL REFERENCES ${T.supplierBills}(id),
+        supplier_id INTEGER NOT NULL REFERENCES ${T.suppliers}(id),
+        amount INTEGER NOT NULL,
+        date TEXT NOT NULL,
+        method TEXT NOT NULL,
+        synced INTEGER NOT NULL DEFAULT 0
+      )''');
+    await db.execute('CREATE INDEX idx_supplier_bills_supplier ON ${T.supplierBills}(supplier_id)');
+  }
+
+  /// v6: short usernames, units and packs on products, and product photos (own table, so the
+  /// product list never loads image data).
+  Future<void> _v6(Database db) async {
+    await db.execute('ALTER TABLE ${T.users} ADD COLUMN username TEXT');
+    await db.execute(
+        'CREATE UNIQUE INDEX idx_users_username ON ${T.users}(username COLLATE NOCASE) WHERE username IS NOT NULL');
+    // give existing people a username from the first word of their name (they can change it)
+    final used = <String>{};
+    for (final r in await db.query(T.users, columns: ['id', 'name'], orderBy: 'id')) {
+      final first = RegExp(r'[A-Za-z0-9]+').firstMatch((r['name'] as String?) ?? '')?.group(0)?.toLowerCase();
+      if (first != null && first.length >= 3 && first.length <= 20 && used.add(first)) {
+        await db.update(T.users, {'username': first}, where: 'id = ?', whereArgs: [r['id']]);
+      }
+    }
+    await db.execute("ALTER TABLE ${T.products} ADD COLUMN unit TEXT NOT NULL DEFAULT 'each'");
+    await db.execute('ALTER TABLE ${T.products} ADD COLUMN pack_name TEXT');
+    await db.execute('ALTER TABLE ${T.products} ADD COLUMN pack_size INTEGER NOT NULL DEFAULT 1');
+    await db.execute('ALTER TABLE ${T.products} ADD COLUMN pack_cost INTEGER');
+    await db.execute('''
+      CREATE TABLE ${T.productImages}(
+        product_id INTEGER PRIMARY KEY REFERENCES ${T.products}(id) ON DELETE CASCADE,
+        image BLOB NOT NULL,
+        updated_at TEXT NOT NULL
+      )''');
   }
 
   /// v5: fiscal fields on products - HS code, VAT %, and when it was last sent to Fiscal.

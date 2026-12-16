@@ -132,3 +132,25 @@ Because Akery is signed in as a Fiscal user, it can call `POST /api/v1/devices/{
 retries are safe, and store the returned receipt number and QR link on the sale and its receipt. Needs: choosing the
 Fiscal device, an outbox for sales made offline (sent when online; Fiscal answers `202` and queues if ZIMRA is down), and
 credit notes for refunds. HS code and VAT % on every product (added now) are the prerequisite.
+
+## Troubleshooting
+
+**The warning says "Fiscal says your role (...) does not include keep stock".**
+The app only reports what Fiscal tells it when you sign in: the roles and permissions of that Fiscal user.
+"Check and send" is no longer blocked by this warning, so you can try anyway and Fiscal will answer with the exact reason.
+The usual causes:
+
+1. **The Fiscal server is an older version without the Inventory module.** Then sending ends with
+   *"Fiscal answered not found for Inventory ... may be an older version"*. Ask the Fiscal administrator to update the
+   server (the newer build creates the inventory permissions and gives them to the standard roles when it starts).
+2. **The user's role was edited** and "keep stock" (`inventory.manage`) was unticked. On the Fiscal website:
+   *Administration → Roles & access →* the user's role → tick **Keep stock: items, categories, locations...** and save,
+   then in Akery sign out of Fiscal (Unlink) and link again so it reads the new permissions.
+3. **A viewer role.** The *Viewer* role can see stock but not change it. Use a company administrator, operator or
+   accountant account.
+
+If the message is none of the above, it is Fiscal's own reason (for example the plan does not
+include the Inventory module).
+
+**Units.** Each product's unit (each, bottle, kg ...) is sent to Fiscal as the item's unit. Packs (cases, cartons)
+are an Akery buying aid: Fiscal receives prices and stock per single item.

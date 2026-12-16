@@ -7,11 +7,13 @@ import '../../core/currency.dart';
 import '../../core/spacing.dart';
 import '../../core/theme.dart';
 import '../../models/payment.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/inventory_providers.dart';
 import '../../providers/repositories.dart';
 import '../../providers/sales_providers.dart';
 import '../../widgets/inputs.dart';
 import '../../widgets/payment_dialog.dart';
+import 'edit_sale_screen.dart';
 
 /// Receipt for a saved sale, with send-by WhatsApp / SMS / email.
 class ReceiptScreen extends ConsumerWidget {
@@ -63,6 +65,41 @@ class ReceiptScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _cancelSale(BuildContext context, WidgetRef ref, ReceiptData r) async {
+    final s = r.sale;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.isOpening ? 'Delete this balance?' : 'Cancel sale #${s.id}?'),
+        content: Text([
+          if (!s.isOpening) 'The items go back into stock and the sale is removed from your totals.',
+          if (s.balanceDue > 0) 'The customer will no longer owe ${Money.format(s.balanceDue)} for it.',
+          if (s.amountPaid > 0) 'Give back the ${Money.format(s.amountPaid)} already paid; the payment records are removed.',
+          'This cannot be undone.',
+        ].join('\n\n')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep it')),
+          FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Brand.danger, minimumSize: const Size(96, 44)),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(s.isOpening ? 'Delete' : 'Cancel sale')),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final version = ref.read(inventoryVersionProvider.notifier);
+    try {
+      await ref.read(saleRepoProvider).delete(s.id!);
+      navigator.pop();
+      version.state++;
+      messenger.showSnackBar(SnackBar(content: Text(s.isOpening ? 'Balance deleted.' : 'Sale cancelled. Stock returned.')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Could not cancel the sale: $e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(receiptProvider(saleId));
@@ -93,7 +130,7 @@ class ReceiptScreen extends ConsumerWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       const Icon(Icons.check_circle, color: Brand.ok, size: 48),
                       SizedBox(height: context.gapSm),
-                      Text('Sale saved',
+                      Text('Receipt',
                           textAlign: TextAlign.center,
                           style: Theme.of(context)
                               .textTheme
@@ -207,6 +244,25 @@ class ReceiptScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
+                // ───── fix a mistake (owner only) ─────
+                if (ref.watch(currentUserProvider)?.isOwner ?? false) ...[
+                  SizedBox(height: context.gapMd),
+                  if (!s.isOpening) ...[
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => EditSaleScreen(saleId: saleId))),
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('Edit this sale'),
+                    ),
+                    SizedBox(height: context.gapSm),
+                  ],
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(foregroundColor: Brand.danger),
+                    onPressed: () => _cancelSale(context, ref, r),
+                    icon: const Icon(Icons.delete_outline),
+                    label: Text(s.isOpening ? 'Delete this balance' : 'Cancel sale and return stock'),
+                  ),
+                ],
                 SizedBox(height: context.gapLg),
                 FilledButton.icon(
                   onPressed: () => Navigator.of(context).pop(),

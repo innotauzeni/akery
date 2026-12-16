@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/auth_service.dart';
 import '../../widgets/auth_scaffold.dart';
+import '../more/legal_screen.dart';
 import '../more/restore_flow.dart';
 import 'login_screen.dart';
 import 'splash_screen.dart' show goHome;
@@ -19,6 +21,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _shop = TextEditingController();
+  final _username = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
@@ -27,7 +30,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _shop, _email, _password, _confirm]) {
+    for (final c in [_name, _shop, _username, _email, _password, _confirm]) {
       c.dispose();
     }
     super.dispose();
@@ -41,6 +44,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             name: _name.text,
             shopName: _shop.text,
             email: _email.text,
+            username: _username.text,
             password: _password.text,
           );
       if (!mounted) return;
@@ -111,6 +115,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               ),
               const SizedBox(height: 14),
               TextFormField(
+                controller: _username,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: const InputDecoration(
+                    labelText: 'Username (short, to log in)',
+                    hintText: 'e.g. sarah',
+                    prefixIcon: Icon(Icons.alternate_email)),
+                validator: AuthService.usernameError,
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 decoration: const InputDecoration(
@@ -163,8 +178,29 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2.4, color: Brand.deepPurple))
                     : const Text('Create account'),
               ),
+              const SizedBox(height: 8),
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text('By creating an account you agree to the ',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white60)),
+                  _legalLink(context, 'Terms', LegalDoc.terms),
+                  Text(' and ', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white60)),
+                  _legalLink(context, 'Privacy policy', LegalDoc.privacy),
+                ],
+              ),
             ],
           ),
         ),
+      );
+
+  Widget _legalLink(BuildContext context, String text, LegalDoc doc) => InkWell(
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LegalScreen(doc))),
+        child: Text(text,
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
+                ?.copyWith(color: Brand.gold, decoration: TextDecoration.underline, fontWeight: FontWeight.w700)),
       );
 }

@@ -71,16 +71,17 @@ void main() {
     });
   }
 
-  testWidgets('a Fiscal user without the stock permission cannot send, and is told why', (t) async {
+  testWidgets('a Fiscal user without the stock permission is warned but can still try (the server decides)', (t) async {
     await pumpScreen(
       t,
       const Size(390, 844),
       link: FiscalLink('https://fiscalapi.daraerp.co.zw', 'Acme', 'a@acme.co.zw', 'USD', null),
-      session: const FiscalSession(permissions: ['receipts.view']),
+      session: const FiscalSession(permissions: ['receipts.view'], roles: ['Viewer']),
     );
-    expect(find.textContaining('not allowed to manage stock'), findsOneWidget);
+    expect(find.textContaining('does not include "keep stock"'), findsOneWidget);
+    expect(find.textContaining('Viewer'), findsOneWidget); // names the role Fiscal reported
     final button = t.widget<FilledButton>(find.ancestor(of: find.text('Check and send'), matching: find.byType(FilledButton)));
-    expect(button.onPressed, isNull);
+    expect(button.onPressed, isNotNull); // not blocked by a guess
   });
 
   testWidgets('an unpaid subscription shows the pay prompt', (t) async {

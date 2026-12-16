@@ -65,6 +65,7 @@ http.Response ok(String body) => http.Response(body, 200, headers: {'content-typ
 void main() {
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
+  fiscalInventoryErrorTests();
 
   group('FiscalApi sign-in', () {
     test('login posts identifier + password and reads the session', () async {
@@ -479,6 +480,7 @@ void main() {
             version: 4,
             onCreate: (db, _) async {
               await db.execute('CREATE TABLE products(id INTEGER PRIMARY KEY, name TEXT, category TEXT)');
+              await db.execute('CREATE TABLE users(id INTEGER PRIMARY KEY, name TEXT)');
               await db.insert('products', {'id': 1, 'name': 'Roll-on', 'category': 'Roll-on'});
             }));
     await old.close();
@@ -492,5 +494,52 @@ void main() {
     expect(row['tax_percent'], isNull);
     expect(row['fiscal_synced_at'], isNull);
     expect(await db.getVersion(), DbHelper.schemaVersion);
+  });
+}
+
+void fiscalInventoryErrorTests() {
+  group('FiscalApi inventory errors', () {
+    test('404 on an Inventory call says the Fiscal server may be too old', () async {
+      final api = FiscalApi(
+        baseUrl: 'https://f.example.com',
+        refreshToken: 'r',
+        client: MockClient((r) async {
+          if (r.url.path.endsWith('/auth/refresh')) return ok(loginJson());
+          return http.Response('', 404);
+        }),
+      );
+      await expectLater(
+          api.items(),
+          throwsA(isA<FiscalException>()
+              .having((e) => e.code, 'code', 'INVENTORY_UNAVAILABLE')
+              .having((e) => e.message, 'message', contains('older'))));
+    });
+
+    test('403 keeps the server\'s own reason', () async {
+      final api = FiscalApi(
+        baseUrl: 'https://f.example.com',
+        refreshToken: 'r',
+        client: MockClient((r) async {
+          if (r.url.path.endsWith('/auth/refresh')) return ok(loginJson());
+          return http.Response(jsonEncode({'title': 'You do not have permission to keep stock.', 'errorCode': 'FORBIDDEN'}), 403);
+        }),
+      );
+      await expectLater(api.items(),
+          throwsA(isA<FiscalException>().having((e) => e.message, 'message', 'You do not have permission to keep stock.')));
+    });
+
+    test('the roles Fiscal reports are read, so the screen can name them', () {
+      final s = FiscalSession.fromJson(jsonDecode(loginJson()) as Map<String, dynamic>);
+      expect(s.roles, ['ClientAdmin']);
+      expect(s.canManageStock, isTrue);
+      final viewer = FiscalSession.fromJson({
+        'accessToken': 'a',
+        'user': {'roles': ['Viewer']},
+        'permissions': ['inventory.view'],
+      });
+      expect(viewer.canManageStock, isFalse);
+      expect(viewer.canViewStock, isTrue);
+      expect(viewer.roles, ['Viewer']);
+    });
   });
 }

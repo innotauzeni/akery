@@ -11,6 +11,10 @@ class T {
   static const syncQueue = 'sync_queue';
   static const settings = 'settings';
   static const users = 'users';
+  static const productImages = 'product_images';
+  static const suppliers = 'suppliers';
+  static const supplierBills = 'supplier_bills';
+  static const supplierPayments = 'supplier_payments';
 }
 
 /// owner = back office (everything). staff = front office (sell only).
